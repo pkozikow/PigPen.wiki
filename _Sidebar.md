@@ -2,6 +2,7 @@
 * [[Tutorial]]
 * [[Getting Started for Clojure Users]]
 * [[Getting Started for Pig Users]]
+* [[Getting Started for Cascading Users]]
 * [[Design and Features]]
 * Examples
   * [[Custom Loaders]]
