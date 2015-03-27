@@ -1,3 +1,28 @@
+### Sources and Sinks
+In Cascading, input data are read from source taps, and the outputs of the flow are persisted in sink taps. Typically, you specify the sources and sinks while connecting the flow together. 
+
+``` java
+Flow connector = new HadoopFlowConnector().connect(sourceTap, sinkTap, pipe);
+```
+
+In Pigpen, you use load and store functions. For example:
+
+``` clj
+(->> 
+  (pig/load-tsv "input.tsv")
+  ; do stuff ...
+  (pig/store-tsv "output.tsv"))
+```
+
+Several load and store functions are available out of the box, but you can also use raw taps directly.
+``` clj
+(let [source-tap (Hfs. (TextLine.) "input_path")
+      sink-tap (Hfs. (TextLine.) "output_path")]
+  (->> (cascading/load-tap source-tap)
+       ; do stuff ...
+       (pigpen/store-tap sink-tap)))
+```
+
 ### Function
 Suppose you want to implement the following function:
 ``` clj
@@ -68,3 +93,5 @@ In PigPen, you use filter and a function that returns true for all values you wa
 (pig/filter (fn [{:keys [a]}] (= a 1)) foo)
 ```
 Notice that the logic is the opposite of what goes into isRemove in the cascading version, which returns true for values you want to discard.
+
+### GroupBy
