@@ -125,12 +125,21 @@ Cascading uses CoGroup to join two or more tuple streams via an optional Joiner.
 Pipe join = new CoGroup(lhsPipe, new Fields("lhs_group_field"), rhsPipe, new Fields("rhs_group_field"), new InnerJoin());
 join = new Every(join, new MyAggregator(), Fields.RESULTS);
 ```
-Whenever a joiner is specified, a single iterator is exposed to the aggregator function representing the join of the input streams. If you need to have access to each input stream separately, you have to use the special BufferJoin in conjunction with Fields.NONE, and get the iterators from a JoinerClosure. This is rather cumbersome and [efforts](https://github.com/LiveRamp/cascading_ext/blob/master/src/main/java/com/liveramp/cascading_ext/assembly/MultiGroupBy.java) have been made to provide a friendlier interface for this use case.
+Whenever a joiner is specified, a single iterator is exposed to the aggregator function representing the  cross product of each of the input streams. If you need to have access to each input stream separately, you have to use the special BufferJoin in conjunction with Fields.NONE, and get the iterators from a JoinerClosure. This is rather cumbersome and [efforts](https://github.com/LiveRamp/cascading_ext/blob/master/src/main/java/com/liveramp/cascading_ext/assembly/MultiGroupBy.java) have been made to provide a friendlier interface for this use case.
 
 PigPen provides separate commands for the two use cases: join and co-group. The join command works like Cascading's CoGroup that specifies a Joiner.
 
 ```clj
-(pig/join [(pig-xs :on f)
-                (pig-ys :on g)]
-       (fn [x y] [x y])))
+(pig/join [(lhs :on f)
+           (rhs :on g :type :optional)]
+          (fn [x y] [x y])))
 ```
+A function (f and g above) is specified as key selector for each of the input streams. You can achieve the effects of left, right, inner and outer joins by specifying the type as either optional or required. By default, join treats all inputs as required (inner join).
+
+The second use case is covered by co-group:
+```clj
+(pig/cogroup [(left :on :a)
+              (right :on :c)]
+             (fn [k l r] [k (map :b l) (map :d r)]))
+```
+Here, key selectors work the same as in join, but the user function is given a sequence for each of the input streams. In the example, r is a sequence containing all values of the right stream for a given key. 
