@@ -22,6 +22,10 @@ Several load and store functions are available out of the box, but you can also 
        ; do stuff ...
        (pigpen/store-tap sink-tap)))
 ```
+### Fields
+Cascading operations act on tuples with an arbitrary number of fields. As you build flows, you need to keep track of the input and output fields of each step.
+
+PigPen uses a single field. If you need more than one value, you can use a collection type such as vector or map. During groupings and joins, extra fields are implicitly added by bundling the keys and values of the grouping/join in a vector. This will become more clear in the specific examples for GroupBy and CoGroup below.
 
 ### Function
 Suppose you want to implement the following function:
@@ -95,3 +99,21 @@ In PigPen, you use filter and a function that returns true for all values you wa
 Notice that the logic is the opposite of what goes into isRemove in the cascading version, which returns true for values you want to discard.
 
 ### GroupBy
+Cascading's GroupBy is used to group tuple streams by certain group fields, and is usually followed by an Every pipe to perform some aggregation on the groups. For the classic word count example, it would look something like this:
+``` java
+RegexSplitGenerator splitter = new RegexSplitGenerator(new Fields("token"), "[ \\[\\]\\(\\),.]");
+Pipe pipe = new Each( "token", new Fields("text"), splitter, Fields.RESULTS);
+pipe = new GroupBy(pipe, new Fields("token"));
+pipe = new Every(pipe, Fields.ALL, new Count(), Fields.ALL);
+```
+The PigPen version is similar:
+```clj
+(->> lines
+     (pig/mapcat #(clojure.string/split % #"[ \[\]\(\),.]"))
+     (pig/group-by identity)
+     (pig/map (fn [[word occurrences]] [word (count occurrences)])))
+```
+
+The main differences are:
+* The key for the group is not a separate pre-existing field in the tuple stream, but the result of applying a function to values from the stream
+* The function following a group-by receives vectors with key and group. In the example above the key is a word, and the group is a collection of occurrences of that word
