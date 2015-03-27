@@ -1,5 +1,5 @@
 ### Sources and Sinks
-In Cascading, input data are read from source taps, and the outputs of the flow are persisted in sink taps. Typically, you specify the sources and sinks while connecting the flow together. 
+In Cascading, input data are read from source taps, and the outputs of the flow are persisted using sink taps. Typically, you specify the sources and sinks while connecting the flow together. 
 
 ``` java
 Flow connector = new HadoopFlowConnector().connect(sourceTap, sinkTap, pipe);
@@ -118,3 +118,19 @@ The main differences are:
 * The key for the group is not a separate pre-existing field in the tuple stream, but the result of applying a function to values from the stream. In the example above, the key is the same as the value, so the identity function is used.
 * The function following a group-by receives vectors with key and group. In the example above the key is a word, and the group is a collection of occurrences of that word.
 
+### CoGroup and Joins
+Cascading uses CoGroup to join two or more tuple streams via an optional Joiner. As with GroupBy, a CoGroup is typically followed by an Every pipe to perform some aggregation.
+
+```java
+Pipe join = new CoGroup(lhsPipe, new Fields("lhs_group_field"), rhsPipe, new Fields("rhs_group_field"), new InnerJoin());
+join = new Every(join, new MyAggregator(), Fields.RESULTS);
+```
+Whenever a joiner is specified, a single iterator is exposed to the aggregator function representing the join of the input streams. If you need to have access to each input stream separately, you have to use the special BufferJoin in conjunction with Fields.NONE, and get the iterators from a JoinerClosure. This is rather cumbersome and [efforts](https://github.com/LiveRamp/cascading_ext/blob/master/src/main/java/com/liveramp/cascading_ext/assembly/MultiGroupBy.java) have been made to provide a friendlier interface for this use case.
+
+PigPen provides separate commands for the two use cases: join and co-group. The join command works like Cascading's CoGroup that specifies a Joiner.
+
+```clj
+(pig/join [(pig-xs :on f)
+                (pig-ys :on g)]
+       (fn [x y] [x y])))
+```
