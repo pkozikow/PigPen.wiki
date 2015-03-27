@@ -115,5 +115,6 @@ The PigPen version is similar:
 ```
 
 The main differences are:
-* The key for the group is not a separate pre-existing field in the tuple stream, but the result of applying a function to values from the stream
-* The function following a group-by receives vectors with key and group. In the example above the key is a word, and the group is a collection of occurrences of that word
+* The key for the group is not a separate pre-existing field in the tuple stream, but the result of applying a function to values from the stream. In the example above, the key is the same as the value, so the identity function is used.
+* The function following a group-by receives vectors with key and group. In the example above the key is a word, and the group is a collection of occurrences of that word.
+
