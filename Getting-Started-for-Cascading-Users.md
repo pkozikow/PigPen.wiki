@@ -173,3 +173,42 @@ or by specifying a fold inside a co-group:
              (fn [key foos bar-count] ...))
 ```
 In either case, you specify a fold function, which takes a reduce function and a combine function. The reduce function produces partial aggregations on the map side, while the combine function produces the final value from the partial aggregates. In the example, count is achieved by counting on the map side, and summing the counts on the reduce side. 
+
+### Running a Flow
+Once you have a PigPen flow defined, getting the corresponding Cascading flow is very easy.
+
+``` clj
+(def flow
+  (->> 
+    (pig/load-tsv "input.tsv")
+    ; do stuff ...
+    (pig/store-tsv "output.tsv")))
+
+(def cascading-flow (pigpen.cascading/generate-flow flow))
+```
+This will use HadoopFlowConnector by default, but you can specify your own connector.
+``` clj
+(def cascading-flow (pigpen.cascading/generate-flow my-connector flow))
+```
+The Cascading flow can be invoked the same way any regular cascading flow.
+``` clj
+(.complete cascading-flow)
+```
+The easiest way to run your PigPen flow in production, is to create a namespace with a main method, and bundle it in an uberjar (or whatever the equivalent is in your build system if not using lein).
+
+``` clj
+(ns pigpen.example
+  (:gen-class :name pigpen.Example)
+  (:require [pigpen.core :as pig]
+            [pigpen.cascading :as pc]))
+
+(def get-cascading-flow []
+  ...)
+
+(defn -main [& args]
+  (.complete (get-cascading-flow)))
+```
+Then you deploy your uberjar to your hadoop cluster, and invoke the main class.
+```
+hadoop jar myproject.jar pigpen.Example
+```
