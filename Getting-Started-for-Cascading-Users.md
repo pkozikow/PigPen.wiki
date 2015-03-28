@@ -190,7 +190,7 @@ This will use HadoopFlowConnector by default, but you can specify your own conne
 ``` clj
 (def cascading-flow (pigpen.cascading/generate-flow my-connector flow))
 ```
-The Cascading flow can be invoked the same way any regular cascading flow.
+The resulting Cascading flow can be invoked the same way any regular Cascading flow.
 ``` clj
 (.complete cascading-flow)
 ```
