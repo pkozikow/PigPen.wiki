@@ -142,4 +142,13 @@ The second use case is covered by co-group:
               (right :on :c)]
              (fn [k l r] [k (map :b l) (map :d r)]))
 ```
-Here, key selectors work the same as in join, but the user function is given a sequence for each of the input streams. In the example, r is a sequence containing all values of the right stream for a given key. 
+Here, key selectors work the same as in join, but the user function is given a sequence for each of the input streams. In the example, r is a sequence containing all values of the right stream for a given key.
+
+### Custom Aggregators 
+Cascading's Every pipe, which follows GroupBy or CoGroup as seen above, takes a custom aggregator. Like, Function and Filter, this requires you to create a new class that implements a specific interface. There are two choices: Buffer and Aggregator.
+
+Buffer is a flexible interface that lets the user iterate over the streams directly. The downside is that only one Every pipe using a Buffer can follow a GroupBy/CoGroup.
+
+Aggregator is more restrictive, imposing a Clojure reduce style of operation where the user logic has access to a single value from the stream and an accumulator. The upside is that several aggregators can be chained together after a GroupBy/CoGroup.
+
+The approach followed by PigPen more closely resembles Buffer. A co-group expects a single user-defined function that will produce all necessary aggregations given the group key and a sequence for each input stream. 
