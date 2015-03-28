@@ -127,14 +127,14 @@ join = new Every(join, new MyAggregator(), Fields.RESULTS);
 ```
 Whenever a joiner is specified, a single iterator is exposed to the aggregator function representing the  cross product of each of the input streams. If you need to have access to each input stream separately, you have to use the special BufferJoin in conjunction with Fields.NONE, and get the iterators from a JoinerClosure. This is rather cumbersome and [efforts](https://github.com/LiveRamp/cascading_ext/blob/master/src/main/java/com/liveramp/cascading_ext/assembly/MultiGroupBy.java) have been made to provide a friendlier interface for this use case.
 
-PigPen provides separate commands for the two use cases: join and co-group. The join command works like Cascading's CoGroup that specifies a Joiner.
+PigPen provides separate commands for the two use cases: join and co-group. The join command works like Cascading's CoGroup using a regular Joiner.
 
 ```clj
 (pig/join [(lhs :on f)
            (rhs :on g :type :optional)]
           (fn [x y] [x y])))
 ```
-A function (f and g above) is specified as key selector for each of the input streams. You can achieve the effects of left, right, inner and outer joins by specifying the type as either optional or required. By default, join treats all inputs as required (inner join).
+A function (f and g above) is specified as key selector for each of the input streams. You can achieve the effects of left, right, inner and outer joins by specifying each stream's type as either optional or required. By default, join treats all inputs as required (inner join).
 
 The second use case is covered by co-group:
 ```clj
@@ -145,10 +145,30 @@ The second use case is covered by co-group:
 Here, key selectors work the same as in join, but the user function is given a sequence for each of the input streams. In the example, r is a sequence containing all values of the right stream for a given key.
 
 ### Custom Aggregators 
-Cascading's Every pipe, which follows GroupBy or CoGroup as seen above, takes a custom aggregator. Like, Function and Filter, this requires you to create a new class that implements a specific interface. There are two choices: Buffer and Aggregator.
+Cascading's Every pipe, which follows GroupBy or CoGroup as seen above, takes a custom aggregator. Like Function and Filter, this requires you to create a new class that implements a specific interface. There are two choices: Buffer and Aggregator.
 
 Buffer is a flexible interface that lets the user iterate over the streams directly. The downside is that only one Every pipe using a Buffer can follow a GroupBy/CoGroup.
 
 Aggregator is more restrictive, imposing a Clojure reduce style of operation where the user logic has access to a single value from the stream and an accumulator. The upside is that several aggregators can be chained together after a GroupBy/CoGroup.
 
 The approach followed by PigPen more closely resembles Buffer. A co-group expects a single user-defined function that will produce all necessary aggregations given the group key and a sequence for each input stream. 
+
+### Combiners
+Cascading doesn't support native Hadoop combiners, but offers partial aggregation instead. The difference is that values are aggregated in memory, avoiding the extra cost of serialization, deserialization, and sorting, but there are no guarantees that a mapper will fully aggregate all values for a given key, so more data may end up going to the reducers.
+
+If you want to use partial aggregation with Cascading, you have to embed your logic in a class that implements AggregateBy. This obviates the need to use an Aggregator or Buffer, since both map-side and reduce-side aggregation is taken care by AggregateBy. 
+
+In PigPen, partial aggregation is used behind the scenes when specifying a fold. This can be done by either using the top level fold command:
+
+``` clj
+(def fold-count (pig/fold-fn + (fn [acc _] (inc acc)))) ; already defined in fold/count, but
+; shown for illustration purposes
+(pig/fold fold-count previous) 
+```
+or by specifying a fold inside a co-group:
+``` clj
+(pig/cogroup [(foo :on :a)
+              (bar :on :b, :type :required, :fold (fold/count))]
+             (fn [key foos bar-count] ...))
+```
+In either case, you specify a fold function, which takes a reduce function and a combine function. The reduce function produces partial aggregations on the map side, while the combine function produces the final value from the partial aggregates. In the example, count is achieved by counting on the map side, and summing the counts on the reduce side. 
