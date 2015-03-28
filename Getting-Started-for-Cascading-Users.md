@@ -161,8 +161,9 @@ If you want to use partial aggregation with Cascading, you have to embed your lo
 In PigPen, partial aggregation is used behind the scenes when specifying a fold. This can be done by either using the top level fold command:
 
 ``` clj
-(def fold-count (pig/fold-fn + (fn [acc _] (inc acc)))) ; already defined in fold/count, but
-; shown for illustration purposes
+; count is already defined in fold/count, but it is shown here
+; for illustration purposes
+(def fold-count (pig/fold-fn + (fn [acc _] (inc acc)))) 
 (pig/fold fold-count previous) 
 ```
 or by specifying a fold inside a co-group:
