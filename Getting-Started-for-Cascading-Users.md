@@ -154,7 +154,7 @@ Aggregator is more restrictive, imposing a Clojure reduce style of operation whe
 The approach followed by PigPen more closely resembles Buffer. A co-group expects a single user-defined function that will produce all necessary aggregations given the group key and a sequence for each input stream. 
 
 ### Combiners
-Cascading doesn't support native Hadoop combiners, but offers partial aggregation instead. The difference is that values are aggregated in memory, avoiding the extra cost of serialization, deserialization, and sorting, but there are no guarantees that a mapper will fully aggregate all values for a given key, so more data may end up going to the reducers.
+Cascading doesn't support native Hadoop combiners, but offers partial aggregation instead. The difference is that values are aggregated in memory, avoiding the extra cost of serialization, deserialization, and sorting, but providing no guarantee that a mapper will fully aggregate all values for a given key, so more data may end up going to the reducers.
 
 If you want to use partial aggregation with Cascading, you have to embed your logic in a class that implements AggregateBy. This obviates the need to use an Aggregator or Buffer, since both map-side and reduce-side aggregation is taken care by AggregateBy. 
 
@@ -194,7 +194,7 @@ The resulting Cascading flow can be invoked the same way any regular Cascading f
 ``` clj
 (.complete cascading-flow)
 ```
-The easiest way to run your PigPen flow in production, is to create a namespace with a main method, and bundle it in an uberjar (or whatever the equivalent is in your build system if not using lein).
+The easiest way to run your PigPen flow in production is to create a namespace with a main method, and bundle it in an uberjar (or whatever the equivalent is in your build system if not using lein).
 
 ``` clj
 (ns pigpen.example
